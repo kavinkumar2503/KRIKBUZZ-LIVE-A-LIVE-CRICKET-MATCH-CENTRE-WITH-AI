@@ -14,7 +14,7 @@ const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
 async function canConnectDb(): Promise<boolean> {
   if (!hasDatabaseUrl) return false;
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await prisma.match.count();
     return true;
   } catch {
     return false;
@@ -94,9 +94,9 @@ suite('KRIKBUZZ LIVE API & WebSocket Integration Tests', () => {
         email: { in: ['itest-fan1@test.local', 'itest-fan2@test.local', 'itest-admin@test.local'] },
       },
     });
-    await wsServer.close();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
     await prisma.$disconnect();
+    await wsServer.close();
+    server.close();
   });
 
   beforeEach(async () => {
@@ -418,46 +418,48 @@ suite('KRIKBUZZ LIVE API & WebSocket Integration Tests', () => {
     const ws = new WebSocket(`${wsBaseUrl}?matchId=${TEST_MATCH_ID}`);
     await new Promise<void>((resolve) => ws.on('open', () => resolve()));
 
-    const receivedChat: string[] = [];
-    ws.on('message', (raw) => {
-      const msg = JSON.parse(raw.toString());
-      if (msg.type === 'chat') receivedChat.push(msg.message.text);
-    });
+    try {
+      const receivedChat: string[] = [];
+      ws.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'chat') receivedChat.push(msg.message.text);
+      });
 
-    // Abusive message must return 422 and NOT broadcast
-    const blocked = await request(app)
-      .post(`/api/matches/${TEST_MATCH_ID}/chat`)
-      .set('Authorization', `Bearer ${fanToken}`)
-      .send({ text: 'you are an asshole go kill yourself' });
-    expect(blocked.status).toBe(422);
-
-    // Send 5 valid messages (allowed)
-    for (let i = 1; i <= 5; i++) {
-      const res = await request(app)
+      // Abusive message must return 422 and NOT broadcast
+      const blocked = await request(app)
         .post(`/api/matches/${TEST_MATCH_ID}/chat`)
         .set('Authorization', `Bearer ${fanToken}`)
-        .send({ text: `Great shot #${i}!` });
-      expect(res.status).toBe(201);
-    }
+        .send({ text: 'you are an asshole go kill yourself' });
+      expect(blocked.status).toBe(422);
 
-    // 6th valid message within 10s must be rate-limited (429)
-    // Wait: blocked msg counted against window too! Reset and re-verify cleanly:
-    expect(receivedChat.some((t) => t.includes('asshole'))).toBe(false);
-    ws.close();
+      // Clean message must succeed (201) and broadcast
+      const clean = await request(app)
+        .post(`/api/matches/${TEST_MATCH_ID}/chat`)
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'What a fantastic six!' });
+      expect(clean.status).toBe(201);
 
-    resetChatRateLimits();
-    for (let i = 1; i <= 5; i++) {
-      const ok = await request(app)
+      await new Promise((r) => setTimeout(r, 150));
+      expect(receivedChat).toContain('What a fantastic six!');
+      expect(receivedChat.some((t) => t.includes('asshole'))).toBe(false);
+
+      // Rate limit: 5 messages per 10 seconds per user -> 6th returns 429
+      resetChatRateLimits();
+      for (let i = 1; i <= 5; i++) {
+        const ok = await request(app)
+          .post(`/api/matches/${TEST_MATCH_ID}/chat`)
+          .set('Authorization', `Bearer ${fan2Token}`)
+          .send({ text: `Clean message ${i}` });
+        expect(ok.status).toBe(201);
+      }
+      const limited = await request(app)
         .post(`/api/matches/${TEST_MATCH_ID}/chat`)
         .set('Authorization', `Bearer ${fan2Token}`)
-        .send({ text: `Clean message ${i}` });
-      expect(ok.status).toBe(201);
+        .send({ text: 'Message 6 should be limited' });
+      expect(limited.status).toBe(429);
+    } finally {
+      ws.terminate();
     }
-    const limited = await request(app)
-      .post(`/api/matches/${TEST_MATCH_ID}/chat`)
-      .set('Authorization', `Bearer ${fan2Token}`)
-      .send({ text: 'Message 6 should be limited' });
-    expect(limited.status).toBe(429);
   });
 
   it('answers factual Ask the Match questions from DB and refuses unsupported ones', async () => {
