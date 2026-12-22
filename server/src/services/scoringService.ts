@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
-import { buildFallbackCommentary, generateBallCommentary } from '../ai/commentary.js';
+import { buildFallbackCommentary } from '../ai/commentary.js';
+import { queueCommentary } from '../ai/commentaryBatch.js';
 import {
   buildScoreboardSnapshot,
   computeOverAndBall,
@@ -35,6 +36,7 @@ export interface RecordedDeliveryResult {
 
 type WsBroadcaster = {
   broadcastBall: (matchId: string, payload: FormattedBall & { scoreboard: ScoreboardSnapshot }) => void;
+  getConnectedCount?(matchId?: string): number;
   broadcastCommentary: (
     matchId: string,
     payload: { seq: number; matchId: string; commentary: string; aiGenerated: boolean }
@@ -216,42 +218,21 @@ export async function recordDelivery(input: DeliveryInput): Promise<RecordedDeli
       );
   }
 
-  // Generate AI commentary asynchronously so scoreboard & WS broadcasts stay instant
-  if (!input.skipAiCommentary) {
-    void (async () => {
-      try {
-        const ai = await generateBallCommentary({
-          innings: formattedBall.innings,
-          over: formattedBall.over,
-          ball: formattedBall.ball,
-          runs: formattedBall.runs,
-          extras: formattedBall.extras,
-          extraType: formattedBall.extraType,
-          wicket: formattedBall.wicket,
-          dismissalType: formattedBall.dismissalType,
-          batsman: formattedBall.batsman,
-          bowler: formattedBall.bowler,
-        });
-
-        if (ai.aiGenerated) {
-          await prisma.ball.update({
-            where: { id: txResult.created.id },
-            data: { commentary: ai.commentary, aiGenerated: true },
-          });
-          broadcaster?.broadcastCommentary(input.matchId, {
-            seq: formattedBall.seq,
-            matchId: input.matchId,
-            commentary: ai.commentary,
-            aiGenerated: true,
-          });
-        }
-      } catch (err) {
-        logger.warn('Async AI commentary failed', {
-          seq: formattedBall.seq,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    })();
+  // AI commentary is batched in the background; the template line shows until it arrives
+  if (!input.skipAiCommentary && broadcaster) {
+    const live = broadcaster;
+    const { innings, over, ball, runs, extras, extraType, wicket, dismissalType, batsman, bowler } =
+      formattedBall;
+    queueCommentary(
+      {
+        ballId: txResult.created.id,
+        seq: formattedBall.seq,
+        matchId: input.matchId,
+        input: { innings, over, ball, runs, extras, extraType, wicket, dismissalType, batsman, bowler },
+      },
+      live.getConnectedCount?.(input.matchId) ?? 0,
+      (payload) => live.broadcastCommentary(input.matchId, payload)
+    );
   }
 
   return {

@@ -42,6 +42,7 @@ async function bootstrap() {
 
   registerScoringBroadcaster({
     broadcastBall: (matchId, payload) => wsServer.broadcastBall(matchId, payload),
+    getConnectedCount: (matchId) => wsServer.getConnectedCount(matchId),
     broadcastCommentary: (matchId, payload) => wsServer.broadcastCommentary(matchId, payload),
     broadcastLeaderboard: (matchId, leaderboard) => wsServer.broadcastLeaderboard(matchId, leaderboard),
   });
