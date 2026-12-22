@@ -53,7 +53,7 @@ async function flush(matchId: string, publish: Publish): Promise<void> {
 
   const prompt = [
     'Write ONE short exciting cricket commentary sentence (max 18 words) for EACH delivery below.',
-    'Use ONLY the facts of that delivery. Do NOT invent scores, totals or players.',
+    'Use ONLY the facts of that delivery. Do NOT invent scores, totals or players. Write player names exactly as given.',
     'Reply with a JSON array of objects: {"seq": number, "line": string}.',
     JSON.stringify(
       queue.jobs.map(({ seq, input }) => ({ seq, ...input, over: input.over + 1 }))
