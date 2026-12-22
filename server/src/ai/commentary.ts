@@ -107,7 +107,7 @@ export async function generateBallCommentary(
     'Use ONLY these exact delivery facts. Do NOT invent any scores, overs, totals, or players:',
     JSON.stringify({
       innings: input.innings,
-      over: input.over,
+      over: input.over + 1,
       ball: input.ball,
       runs: input.runs,
       extras: input.extras,
@@ -124,7 +124,7 @@ export async function generateBallCommentary(
       'You are a concise, factual cricket commentator. Return only a single commentary line without quotes.',
     temperature: 0.5,
     maxOutputTokens: 300,
-    timeoutMs: 4500,
+    timeoutMs: 10000,
   });
 
   if (generated) {
