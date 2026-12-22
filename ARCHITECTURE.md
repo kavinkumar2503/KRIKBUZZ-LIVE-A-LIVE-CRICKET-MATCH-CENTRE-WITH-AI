@@ -169,7 +169,7 @@ sequenceDiagram
 - **Auto-start**: When `SIMULATOR_AUTO_START=true`, the backend starts `matchSimulator.start('demo', 3000)` on startup.
 - **Single-process guard**: A `timers` map prevents duplicate interval loops for the same match, and an `inFlight` mutex guarantees consecutive ticks never race on `seq`.
 - **Stateless crease reconstruction**: On every tick, striker, non-striker, and bowler are derived from persisted `Ball` rows for the current cycle, making the simulator resilient to server restarts.
-- **Continuous operation**: When Innings 2 ends (target chased, 10 wickets, or max overs), the match displays its result briefly (~9 seconds) and then advances `currentCycle` by 1 to start a fresh T20 match while retaining every historical delivery with strictly increasing `seq`.
+- **Continuous operation**: When Innings 2 ends (target chased, 10 wickets, or max overs), the match displays its result briefly (~9 seconds) and then advances `currentCycle` by 1 to start a fresh T20 match with strictly increasing `seq` (old cycles are pruned, see Data retention).
 
 ## 6. AI Integration Flow
 
@@ -233,3 +233,6 @@ flowchart TD
 | **Ball History** | Paginated REST + 500-ball WS replay batches | Cursor pagination + read replica for historical replays |
 | **Auth** | Stateless Bearer JWT with DB user lookup | Short-lived access JWT + HTTP-only refresh token rotation |
 
+### Data retention
+
+The demo match loops forever, so only the deliveries of the 20 most recent match cycles are kept. Older rows are deleted when a new cycle starts, to stay within the free database size limit. Sequence numbers keep increasing, but `since` replay cannot return deleted deliveries. Predictions, leaderboard points and chat are not deleted.

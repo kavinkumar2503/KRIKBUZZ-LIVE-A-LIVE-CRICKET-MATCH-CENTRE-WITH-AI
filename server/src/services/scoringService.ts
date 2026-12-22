@@ -11,6 +11,7 @@ import {
 import { formatBall, type FormattedBall } from './matchService.js';
 import { getLeaderboard, scoreOverPredictions } from './predictionService.js';
 import { logger } from '../utils/logger.js';
+import { pruneOldBalls } from './retentionService.js';
 
 export interface DeliveryInput {
   matchId: string;
@@ -247,10 +248,10 @@ export async function recordDelivery(input: DeliveryInput): Promise<RecordedDeli
 
 /**
  * Start a fresh T20 match cycle for continuous live demo operation.
- * Preserves ALL historical balls with strictly increasing sequence numbers.
+ * Sequence numbers keep increasing; only old cycles are pruned.
  */
 export async function startNextMatchCycle(matchId: string) {
-  return prisma.$transaction(async (tx) => {
+  const nextMatch = await prisma.$transaction(async (tx) => {
     const match = await tx.match.findUnique({ where: { id: matchId } });
     if (!match) throw new Error(`Match "${matchId}" not found`);
 
@@ -267,5 +268,8 @@ export async function startNextMatchCycle(matchId: string) {
       },
     });
   });
+
+  await pruneOldBalls(matchId, nextMatch.currentCycle);
+  return nextMatch;
 }
 
