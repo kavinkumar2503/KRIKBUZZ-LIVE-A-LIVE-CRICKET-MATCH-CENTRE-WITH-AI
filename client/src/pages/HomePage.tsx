@@ -43,7 +43,7 @@ export const HomePage: React.FC = () => {
       <Scoreboard match={match} scoreboard={scoreboard} isLoading={isLoading} />
 
       {/* Main Broadcast Grid */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <BallFeed balls={balls} isLoading={isLoading} limit={18} />
           <div className="flex justify-end">
@@ -67,7 +67,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* Interactive Social + AI Row */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <FanChatPanel
           matchId="demo"
           messages={chatMessages}

@@ -63,7 +63,7 @@ export async function moderateChatMessage(text: string): Promise<ModerationResul
 
   const prompt = [
     'Classify whether this live cricket fan chat message is safe to publish.',
-    'Block abusive, harassing, hateful, violent, threatening, sexually explicit, or spam messages.',
+    'Block abusive, harassing, hateful, violent, threatening, sexually explicit messages, and advertising or scam links. Allow all other harmless messages, even if off-topic or about testing the app.',
     'Allow normal sports banter and excitement (e.g. "What a six!", "Great bowling!").',
     'Respond with strict JSON: {"allowed": true|false, "reason": "short reason if blocked"}.',
     `Message: ${JSON.stringify(text)}`,

@@ -160,8 +160,8 @@ export const Scoreboard: React.FC<ScoreboardProps> = ({
 
         {/* Current Batters / Bowler + Recent Balls */}
         {!compact && (
-          <div className="mt-5 grid gap-4 border-t border-slate-800/80 pt-4 lg:grid-cols-12">
-            <div className="grid gap-2 sm:grid-cols-2 lg:col-span-6">
+          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-4 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-6">
               {scoreboard.currentBatters.length > 0 ? (
                 scoreboard.currentBatters.map((batter, idx) => (
                   <div
