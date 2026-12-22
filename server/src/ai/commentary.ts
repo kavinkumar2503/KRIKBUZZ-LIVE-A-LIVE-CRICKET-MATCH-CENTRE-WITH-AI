@@ -123,7 +123,7 @@ export async function generateBallCommentary(
     systemInstruction:
       'You are a concise, factual cricket commentator. Return only a single commentary line without quotes.',
     temperature: 0.5,
-    maxOutputTokens: 60,
+    maxOutputTokens: 300,
     timeoutMs: 4500,
   });
 

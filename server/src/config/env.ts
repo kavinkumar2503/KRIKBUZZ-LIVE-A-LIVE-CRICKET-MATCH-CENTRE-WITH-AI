@@ -26,7 +26,7 @@ const envSchema = z.object({
   DEMO_FAN_PASSWORD: z.string().min(6).default('password123'),
   DEMO_FAN_NAME: z.string().min(1).default('Cricket Fan'),
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().default('gemini-2.0-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   SIMULATOR_AUTO_START: z
     .enum(['true', 'false'])
     .default('true')

@@ -112,7 +112,7 @@ export const PredictionPanel: React.FC<PredictionPanelProps> = ({
               </div>
               <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-400">
                 <Clock className="h-3 w-3" />
-                {ballsLeftInCurrentOver}b to lock
+                {openTarget.over === scoreboard?.currentOver ? 'Locks next ball' : `${ballsLeftInCurrentOver}b to lock`}
               </span>
             </div>
 

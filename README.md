@@ -22,7 +22,7 @@ KRIKBUZZ LIVE simulates and broadcasts an always-live T20 cricket match (`matchI
 | **Frontend** | React 19, Vite 6, TypeScript, Tailwind CSS v4, Lucide React, React Router 7, Axios, TanStack Query |
 | **Backend** | Node.js 20+, Express 5, TypeScript, native WebSocket (`ws`), JWT, bcryptjs, Zod, Helmet, CORS, Express Rate Limit |
 | **Database** | PostgreSQL 16, Prisma ORM (schema, migrations, seed script, transactions, indexes) |
-| **AI** | Google Gemini REST API (`gemini-2.0-flash` default) with explicit deterministic fallback mode |
+| **AI** | Google Gemini REST API (`gemini-3.5-flash-lite` default) with explicit deterministic fallback mode |
 | **Testing** | Vitest, Supertest, WebSocket (`ws`) integration tests, React Testing Library |
 
 ## Architecture Overview
