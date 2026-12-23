@@ -115,11 +115,15 @@ export async function listMatchesWithScoreboards() {
 export async function getBallsSince(
   matchId: string,
   since = 0,
-  limit = 500
+  limit?: number
 ): Promise<FormattedBall[]> {
   await getMatchOrThrow(matchId);
   const safeSince = Number.isFinite(since) && since >= 0 ? Math.floor(since) : 0;
-  const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 1000);
+  // No limit means every ball after `since`, as the API contract requires
+  const take =
+    limit !== undefined && Number.isFinite(limit)
+      ? Math.min(Math.max(1, Math.floor(limit)), 1000)
+      : undefined;
 
   const balls = await prisma.ball.findMany({
     where: {
@@ -127,7 +131,7 @@ export async function getBallsSince(
       seq: { gt: safeSince },
     },
     orderBy: { seq: 'asc' },
-    take: safeLimit,
+    take,
   });
 
   return balls.map(formatBall);

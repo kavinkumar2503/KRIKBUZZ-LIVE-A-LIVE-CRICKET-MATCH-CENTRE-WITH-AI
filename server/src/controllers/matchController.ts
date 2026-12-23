@@ -40,7 +40,7 @@ export async function getBallsController(req: Request, res: Response): Promise<v
   const limitRaw = req.query.limit;
 
   const since = typeof sinceRaw === 'string' && sinceRaw.length > 0 ? Number(sinceRaw) : 0;
-  const limit = typeof limitRaw === 'string' && limitRaw.length > 0 ? Number(limitRaw) : 500;
+  const limit = typeof limitRaw === 'string' && limitRaw.length > 0 ? Number(limitRaw) : undefined;
 
   const balls = await getBallsSince(matchId, since, limit);
   res.status(200).json({ balls });
