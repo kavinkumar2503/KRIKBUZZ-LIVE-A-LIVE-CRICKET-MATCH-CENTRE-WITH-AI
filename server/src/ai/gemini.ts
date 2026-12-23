@@ -1,5 +1,6 @@
 import { env, isGeminiConfigured } from '../config/env.js';
 import { logger } from '../utils/logger.js';
+import { generateWithGroq } from './groq.js';
 
 interface GeminiOptions {
   systemInstruction?: string;
@@ -21,11 +22,7 @@ export function getGeminiStatus(): { configured: boolean; model: string } {
   return { configured: isGeminiConfigured, model: env.GEMINI_MODEL };
 }
 
-/**
- * Call Google Gemini REST API from the backend only.
- * Never exposes the API key to client code or logs.
- * Returns null if not configured, timed out, or on API error.
- */
+/** Ask Gemini first and fall back to Groq when it cannot answer. */
 export async function generateWithGemini(
   prompt: string,
   options: GeminiOptions = {}
@@ -33,7 +30,15 @@ export async function generateWithGemini(
   if (!isGeminiConfigured) {
     return null;
   }
+  return (await callGemini(prompt, options)) ?? generateWithGroq(prompt, options);
+}
 
+/**
+ * Call Google Gemini REST API from the backend only.
+ * Never exposes the API key to client code or logs.
+ * Returns null if not configured, timed out, or on API error.
+ */
+async function callGemini(prompt: string, options: GeminiOptions): Promise<string | null> {
   const timeoutMs = options.timeoutMs ?? 6000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

@@ -27,6 +27,8 @@ const envSchema = z.object({
   DEMO_FAN_NAME: z.string().min(1).default('Cricket Fan'),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+  GROQ_API_KEY: z.string().optional().default(''),
+  GROQ_MODELS: z.string().default('openai/gpt-oss-20b,openai/gpt-oss-120b'),
   SIMULATOR_AUTO_START: z
     .enum(['true', 'false'])
     .default('true')
