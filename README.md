@@ -2,6 +2,17 @@
 
 A full-stack, real-time cricket live-scoring web application built as a clean TypeScript monorepo with React, Vite, Tailwind CSS, Express.js, native WebSockets (`ws`), PostgreSQL, Prisma ORM, and Google Gemini AI.
 
+## Live Demo
+
+- **App:** https://krikbuzz-live-api-tp47.onrender.com
+- **API health:** https://krikbuzz-live-api-tp47.onrender.com/api/health
+- **WebSocket:** `wss://krikbuzz-live-api-tp47.onrender.com/ws?matchId=demo&since=0`
+- **Test fan login:** `fan@krikbuzz.live` / `password123` (or sign up)
+
+Hosting: Render (app, API, WebSocket), Supabase PostgreSQL, UptimeRobot ping.
+AI commentary is batched and only requested while someone is watching; on free LLM limits some balls keep template text.
+Only the 20 most recent match cycles of deliveries are kept.
+Not built: Redis scaling (G1), AI innings summary (G2), bonus features.
 ## Project Overview
 
 KRIKBUZZ LIVE simulates and broadcasts an always-live T20 cricket match (`matchId: "demo"`) with:
@@ -193,6 +204,11 @@ npm run test:client
 - **Gemini AI fallback**: Without `GEMINI_API_KEY`, commentary uses deterministic fact-accurate templates, chat moderation uses documented rule-based checks (`moderationSource: "fallback_rules"`), and Ask the Match answers exact statistical questions via backend calculations while refusing unsupported queries.
 
 ## AI Usage Log
+
+- **Google Antigravity:** generated the initial implementation from the project brief.
+- **Claude:** reviewed the code, found and fixed bugs, wrote the commentary batching, data cleanup and hosting fixes, and guided deployment.
+- **My part:** ran tests and manual checks, applied and committed changes, set up Supabase, Render and Vercel.
+### AI features in the app
 
 - **Commentary Generation** (`server/src/ai/commentary.ts`): Sends only structured single-delivery JSON to Gemini with a strict prompt prohibiting fabricated statistics. Runs asynchronously after the delivery is persisted and broadcast. Falls back to varied deterministic templates when Gemini is unconfigured or times out.
 - **Ask the Match** (`server/src/ai/askMatch.ts`): Computes exact numerical stats (score, wickets, run rate, top scorer, top bowler, sixes, fours, extras, last over) in backend TypeScript directly from PostgreSQL rows. Refuses out-of-scope questions. Uses Gemini only for open-ended match questions with verified DB JSON as context.
