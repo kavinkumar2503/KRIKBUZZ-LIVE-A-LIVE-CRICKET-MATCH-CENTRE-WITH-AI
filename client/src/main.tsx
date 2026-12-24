@@ -9,3 +9,8 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>
 );
 
+// Production only, so it never interferes with the Vite dev server
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+

@@ -12,7 +12,8 @@ A full-stack, real-time cricket live-scoring web application built as a clean Ty
 Hosting: Render (app, API, WebSocket), Supabase PostgreSQL, UptimeRobot ping.
 AI commentary is batched and only requested while someone is watching; on free LLM limits some balls keep template text.
 Only the 20 most recent match cycles of deliveries are kept.
-Not built: Redis scaling (G1), AI innings summary (G2), bonus features.
+Bonus: installable PWA with an offline scorecard (open the site once online, then it works without a network).
+Not built: Redis scaling (G1), AI innings summary (G2), push notifications, voice Ask.
 ## Project Overview
 
 KRIKBUZZ LIVE simulates and broadcasts an always-live T20 cricket match (`matchId: "demo"`) with:

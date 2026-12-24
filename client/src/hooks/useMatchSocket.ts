@@ -6,6 +6,7 @@ import {
   getLeaderboardApi,
   getMatchDetailApi,
 } from '../services/api';
+import { loadSnapshot, saveSnapshot } from '../utils/offlineSnapshot';
 import type {
   BallEvent,
   ChatMessage,
@@ -87,9 +88,11 @@ export function useLiveMatch(matchId = 'demo'): LiveMatchState {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [detail, historyBalls, chat, lb] = await Promise.all([
-        getMatchDetailApi(matchId),
-        getBallsSinceApi(matchId, 0, 500),
+      const detail = await getMatchDetailApi(matchId);
+      // The newest 250 deliveries, not the oldest stored ones
+      const since = Math.max(0, (detail.scoreboard.lastSeq || 0) - 250);
+      const [historyBalls, chat, lb] = await Promise.all([
+        getBallsSinceApi(matchId, since, 500),
         getChatHistoryApi(matchId, 60),
         getLeaderboardApi(matchId),
       ]);
@@ -116,7 +119,18 @@ export function useLiveMatch(matchId = 'demo'): LiveMatchState {
       setError(null);
     } catch (err) {
       if (unmountedRef.current) return;
-      setError(err instanceof Error ? err.message : 'Unable to connect to live match server');
+      const saved = loadSnapshot(matchId);
+      if (saved) {
+        setMatch(saved.match);
+        setScoreboard(saved.scoreboard);
+        setBalls(saved.balls);
+        seenSeqsRef.current = new Set(saved.balls.map((b) => b.seq));
+        lastSeqRef.current = saved.scoreboard.lastSeq || 0;
+        setLastSeq(lastSeqRef.current);
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to connect to live match server');
+      }
     } finally {
       if (!unmountedRef.current) setIsLoading(false);
     }
@@ -151,17 +165,6 @@ export function useLiveMatch(matchId = 'demo'): LiveMatchState {
           if (payload.type === 'ball') {
             const { type: _t, scoreboard: incomingSb, ...ballData } = payload;
             mergeBall(ballData as BallEvent, incomingSb as ScoreboardSnapshot | undefined);
-            // If replay ball arrived without embedded scoreboard, fetch latest snapshot softly
-            if (!incomingSb) {
-              void getMatchDetailApi(matchId)
-                .then((d) => {
-                  if (!unmountedRef.current) {
-                    setMatch(d.match);
-                    setScoreboard(d.scoreboard);
-                  }
-                })
-                .catch(() => {});
-            }
           } else if (payload.type === 'commentary') {
             setBalls((prev) =>
               prev.map((b) =>
@@ -176,6 +179,17 @@ export function useLiveMatch(matchId = 'demo'): LiveMatchState {
             setLeaderboard(payload.leaderboard as LeaderboardEntry[]);
           } else if (payload.type === 'replay_complete') {
             setWsStatus('live');
+            // Replayed balls carry no scoreboard, so fetch it once after the replay
+            if (payload.replayedCount > 0) {
+              void getMatchDetailApi(matchId)
+                .then((d) => {
+                  if (!unmountedRef.current) {
+                    setMatch(d.match);
+                    setScoreboard(d.scoreboard);
+                  }
+                })
+                .catch(() => {});
+            }
             if (typeof payload.lastSeq === 'number' && payload.lastSeq > lastSeqRef.current) {
               lastSeqRef.current = payload.lastSeq;
               setLastSeq(payload.lastSeq);
@@ -217,6 +231,18 @@ export function useLiveMatch(matchId = 'demo'): LiveMatchState {
       }
     };
   }, [matchId, refreshAll, mergeBall, appendChatMessage]);
+
+  // Keep the latest scorecard for offline use
+  useEffect(() => {
+    if (match && scoreboard) saveSnapshot(matchId, { match, scoreboard, balls: balls.slice(0, 30) });
+  }, [matchId, match, scoreboard, balls]);
+
+  // Reload everything when the network returns
+  useEffect(() => {
+    const reload = () => void refreshAll();
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [refreshAll]);
 
   return {
     match,

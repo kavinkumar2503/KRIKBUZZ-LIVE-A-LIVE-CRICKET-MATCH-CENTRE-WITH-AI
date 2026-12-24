@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useMatchContext } from '../context/MatchContext';
 import { ConnectionBadge } from '../components/ConnectionBadge';
+import { OfflineBanner } from '../components/OfflineBanner';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Match Centre', icon: LayoutDashboard, end: true },
@@ -141,6 +142,7 @@ export const MainLayout: React.FC = () => {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
+        <OfflineBanner />
         <Outlet />
       </main>
 

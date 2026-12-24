@@ -37,10 +37,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const profile = await getMeApi();
       setUser(profile);
       setToken(activeToken);
-    } catch {
-      setStoredToken(null);
-      setUser(null);
-      setToken(null);
+    } catch (err) {
+      // Sign out only when the server rejects the token, not when the network is down
+      if ((err as { response?: { status?: number } }).response?.status === 401) {
+        setStoredToken(null);
+        setUser(null);
+        setToken(null);
+      }
     } finally {
       setIsLoading(false);
     }
