@@ -36,12 +36,14 @@ async function newFan() {
 function listen(since) {
   const ws = new WebSocket(`${wsBase}/ws?matchId=demo&since=${since}`);
   const balls = [];
+  const client = { ws, balls, ready: false };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'ball') balls.push({ seq: m.seq, at: Date.now() });
+    if (m.type === 'replay_complete') client.ready = true;
   };
   ws.onerror = () => {};
-  return { ws, balls };
+  return client;
 }
 
 const health = await call('/api/health');
@@ -62,6 +64,11 @@ check('balls?since returns newer balls only', newer.length > 0 && newer.every((b
 
 const replay = listen(Math.max(0, last - 20));
 const clients = Array.from({ length: 50 }, () => listen(last));
+// Time the gap only for balls bowled after every client has finished connecting
+const started = Date.now();
+while (!clients.every((c) => c.ready) && Date.now() - started < 30000) await sleep(100);
+console.log(`      ${clients.filter((c) => c.ready).length} of 50 clients connected in ${Date.now() - started} ms`);
+const readySeq = Math.max(last, ...clients.map((c) => c.balls.at(-1)?.seq ?? 0));
 await sleep(20000);
 const seqs = replay.balls.map((b) => b.seq);
 check('reconnect replays missed balls in order', seqs.length > 20 && seqs.every((s, i) => i === 0 || s === seqs[i - 1] + 1), `${seqs.length} balls`);
@@ -69,9 +76,9 @@ check('reconnect replays missed balls in order', seqs.length > 20 && seqs.every(
 const common = Math.min(...clients.map((c) => c.balls.at(-1)?.seq ?? 0));
 const times = new Map();
 for (const c of clients) for (const b of c.balls) times.set(b.seq, [...(times.get(b.seq) ?? []), b.at]);
-// Balls that existed before a client joined arrive as replay, so time only the later ones
+// Balls that existed before a client joined arrive as replay, so they are not timed
 const full = [...times].filter(([seq]) => seq <= common);
-const live = full.filter(([seq]) => seq > (newer.at(-1)?.seq ?? last) + 2);
+const live = full.filter(([seq]) => seq > readySeq);
 const spread = Math.max(0, ...live.map(([, t]) => Math.max(...t) - Math.min(...t)));
 check('50 clients all get every ball', full.length > 0 && full.every(([, t]) => t.length === 50), `${full.length} balls`);
 check('gap between fastest and slowest client under 1s', live.length > 0 && spread < 1000, `${spread} ms`);
