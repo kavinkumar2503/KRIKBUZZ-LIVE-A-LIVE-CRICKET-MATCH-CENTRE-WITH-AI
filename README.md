@@ -217,3 +217,7 @@ Gemini is called first; Groq (`openai/gpt-oss-20b`, then `120b`) is the backup w
 - **Ask the Match** (`server/src/ai/askMatch.ts`): Computes exact numerical stats (score, wickets, run rate, top scorer, top bowler, sixes, fours, extras, last over) in backend TypeScript directly from PostgreSQL rows. Refuses out-of-scope questions. Uses Gemini only for open-ended match questions with verified DB JSON as context.
 - **Chat Moderation** (`server/src/ai/moderation.ts`): Checks messages before persistence or WebSocket broadcast. Applies hard safety regex rules immediately, then calls Gemini JSON classification when configured. Returns explicit `source: "gemini" | "fallback_rules"` so fallback moderation is never misrepresented as AI moderation.
 
+
+## Live Site Check
+
+`node scripts/check-live.mjs https://krikbuzz-live-api-tp47.onrender.com` tests the API contract, 50 WebSocket clients, reconnect replay, chat limits and role checks. It also runs from GitHub: Actions, then "Check live site". It creates test accounts and chat messages on the target site.
