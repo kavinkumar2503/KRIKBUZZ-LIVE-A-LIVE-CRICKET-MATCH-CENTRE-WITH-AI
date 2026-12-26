@@ -200,7 +200,7 @@ npm run test:client
 
 ## Known Limitations
 
-- **Local PostgreSQL environment**: The development machine used to author this workspace did not have PostgreSQL or Docker pre-installed. Prisma is configured strictly for PostgreSQL (`provider = "postgresql"`) with a ready `docker-compose.yml` and SQL migration; the API/WebSocket integration test suite auto-runs whenever `DATABASE_URL` points to a reachable PostgreSQL instance.
+- **Integration tests** need a reachable PostgreSQL database set in `DATABASE_URL`; without one they are skipped.
 - **Single-instance in-memory coordination**: The WebSocket client registry, chat sliding-window rate limiter, and simulator timers are stored in Node.js process memory. Multi-instance horizontal scaling requires Redis Pub/Sub and a distributed lock (documented in `ARCHITECTURE.md`).
 - **Gemini AI fallback**: Without `GEMINI_API_KEY`, commentary uses deterministic fact-accurate templates, chat moderation uses documented rule-based checks (`moderationSource: "fallback_rules"`), and Ask the Match answers exact statistical questions via backend calculations while refusing unsupported queries.
 
